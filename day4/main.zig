@@ -12,14 +12,14 @@ const BitGrid = struct{
     };
 
     const Neighbor = packed struct {
-        nw: u1,
-        n: u1,
-        ne: u1,
-        sw: u1,
-        s: u1,
-        se: u1,
-        w: u1,
-        e: u1
+        nw: bool,
+        n: bool,
+        ne: bool,
+        sw: bool,
+        s: bool,
+        se: bool,
+        w: bool,
+        e: bool
     };
 
     fn init(width: u32, height: u32, alloc: std.mem.Allocator) !BitGrid {
@@ -95,29 +95,29 @@ const BitGrid = struct{
 
         var neighbors: Neighbor = @bitCast(@as(u8, 0));
         if(x > 0) {
-            neighbors.w = if(self.get(x-1, y).?) 1 else 0;
+            neighbors.w = self.get(x-1, y).?;
             if(y > 0) {
-                neighbors.nw = if(self.get(x-1, y-1).?) 1 else 0;
+                neighbors.nw = self.get(x-1, y-1).?;
             }
             if(y < self.height-1) {
-                neighbors.sw = if(self.get(x-1, y+1).?) 1 else 0;
+                neighbors.sw = self.get(x-1, y+1).?;
             }
         }
         if(x < self.width-1) {
-            neighbors.e = if(self.get(x+1, y).?) 1 else 0;
+            neighbors.e = self.get(x+1, y).?;
             if(y > 0) {
-                neighbors.ne = if(self.get(x+1, y-1).?) 1 else 0;
+                neighbors.ne = self.get(x+1, y-1).?;
             }
             if(y < self.height-1) {
-                neighbors.se = if(self.get(x+1, y+1).?) 1 else 0;
+                neighbors.se = self.get(x+1, y+1).?;
             }
         }
 
         if(y > 0) {
-            neighbors.n = if(self.get(x, y-1).?) 1 else 0;
+            neighbors.n = self.get(x, y-1).?;
         }
         if(y < self.height-1) {
-            neighbors.s= if(self.get(x, y+1).?) 1 else 0;
+            neighbors.s= self.get(x, y+1).?;
         }
         return neighbors;
     }
