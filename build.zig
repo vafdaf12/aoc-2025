@@ -32,9 +32,13 @@ fn registerDay(b: *std.Build, name: []const u8) !void {
     });
     b.installArtifact(exe);
 
+
     // Add execution of compiled executable
     const run_exe = b.addRunArtifact(exe);
     run_exe.setCwd(.{ .cwd_relative = name });
+    if(b.args) |args| {
+        run_exe.addArgs(args);
+    }
 
     // Create a build step within zig build
     const day = std.fmt.parseInt(u8, name[3..], 10) catch unreachable;
