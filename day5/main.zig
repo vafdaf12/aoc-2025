@@ -53,48 +53,33 @@ test "Merge subset ranges" {
 }
 
 const LineReader =  struct {
-    reader: std.fs.File.Reader,
-    buffer: []u8,
+    iterator: std.mem.SplitIterator(u8, .scalar),
+    contents: []u8,
 
     fn init(file: *File, allocator: std.mem.Allocator) !LineReader {
-        const size = try getMaxBufferSize(file);
-        const buf = try allocator.alloc(u8, size+1);
+        const stat = try file.stat();
+        const buf = try allocator.alloc(u8, stat.size);
+        std.debug.assert(try file.read(buf) == stat.size);
+
+        const it = std.mem.splitScalar(u8, buf, '\n');
+
         return .{
-            .reader = file.reader(buf),
-            .buffer = buf
+            .contents = buf,
+            .iterator = it
         };
     }
     fn deinit(self: LineReader, allocator: std.mem.Allocator) void {
-        allocator.free(self.buffer);
+        allocator.free(self.contents);
     }
 
-    fn next(self: *LineReader) !?[]const u8 {
-        const line = try self.reader.interface.takeDelimiter('\n') orelse return null;
+    fn next(self: *LineReader) ?[]const u8 {
+        const line = self.iterator.next() orelse return null;
         const trimmed = std.mem.trim(u8, line, "\r\n");
         return trimmed;
     }
 
-    fn getMaxBufferSize(file: *File) !usize {
-        var buffer: [64]u8 = undefined;
-
-        try file.seekTo(0);
-        var reader_state = file.reader(&buffer);
-        var reader = &reader_state.interface;
-
-        var max_length: usize = 0;
-        while(true) {
-            const line_length = try reader.discardDelimiterExclusive('\n');
-            if(line_length == 0) {
-                break;
-            }
-            max_length = @max(max_length, line_length);
-            _ = reader.discard(@enumFromInt(1)) catch |err| switch (err) {
-                // TODO: For some reason this EndOfStream is never detected. Strange...
-                error.EndOfStream => break,
-                else  => return err
-            };
-        }
-        return max_length;
+    fn reset(self: *LineReader) void {
+        self.iterator.reset();
     }
 };
 
@@ -137,39 +122,29 @@ pub fn main() !void {
 
     const startTime = try Instant.now();
 
-
     // Open the file for reading
     var file = try std.fs.cwd().openFile(args[1], .{});
     defer file.close();
 
-
     var lines = try LineReader.init(&file, allocator);
     defer lines.deinit(allocator);
 
-
     // Count parts of the file
     var range_count: usize = 0;
-    var food_count: usize = 0;
-    while(try lines.next()) |line| {
-        if(line.len == 0) continue;
+    while(lines.next()) |line| {
+        if(line.len == 0) break;
         if(std.mem.indexOfScalar(u8, line, '-')) |_| {
             range_count += 1;
-        } else {
-            food_count += 1;
         }
     }
 
     const ranges = try allocator.alloc(Range, range_count);
     defer allocator.free(ranges);
 
-    const food = try allocator.alloc(usize, food_count);
-    defer allocator.free(food);
-
-
     // Parse file contents
-    try lines.reader.seekTo(0);
+    lines.reset();
     for(0..range_count) |i| {
-        const line = try lines.next() orelse unreachable;
+        const line = lines.next().?;
         const split = std.mem.indexOfScalar(u8, line, '-') orelse unreachable;
         ranges[i] = .{
             .start = try std.fmt.parseInt(usize, line[0..split], 10),
@@ -177,20 +152,15 @@ pub fn main() !void {
         };
     }
 
-    _ = try lines.next();
-    for(0..food_count) |i| {
-        const line = try lines.next() orelse unreachable;
-        food[i] =   try std.fmt.parseInt(usize, line, 10);
-    }
-
-
     // Merge overlapping ranges into one
     //const merged_count = ranges.len;
     const merged_count = mergeOverlapping(ranges);
 
-    // Check which IDs are fresh
+    _ = lines.next();
+
     var fresh_food: usize = 0;
-    for(food) |id| {
+    while(lines.next()) |line| {
+        const id = std.fmt.parseInt(usize, line, 10) catch continue;
         if(isFreshBinary(ranges[0..merged_count], id)) {
             fresh_food += 1;
         }
