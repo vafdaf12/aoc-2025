@@ -74,8 +74,15 @@ const LineReader =  struct {
 
     fn next(self: *LineReader) ?[]const u8 {
         const line = self.iterator.next() orelse return null;
-        const trimmed = std.mem.trim(u8, line, "\r\n");
-        return trimmed;
+        if(line.len == 0) {
+            return line;
+        }
+        if(line[line.len-1] == '\r') {
+            return line[0..(line.len-1)];
+        }
+            return line;
+        //const trimmed = std.mem.trim(u8, line, "\r\n");
+        //return trimmed;
     }
 
     fn reset(self: *LineReader) void {
@@ -120,14 +127,15 @@ pub fn main() !void {
         std.debug.print("| '{s}'\n", .{arg});
     }
 
-    const startTime = try Instant.now();
 
     // Open the file for reading
     var file = try std.fs.cwd().openFile(args[1], .{});
     defer file.close();
 
+
     var lines = try LineReader.init(&file, allocator);
     defer lines.deinit(allocator);
+
 
     // Count parts of the file
     var range_count: usize = 0;
@@ -158,9 +166,11 @@ pub fn main() !void {
 
     _ = lines.next();
 
+    const startTime = try Instant.now();
     var fresh_food: usize = 0;
     while(lines.next()) |line| {
-        const id = std.fmt.parseInt(usize, line, 10) catch continue;
+        const id = std.fmt.parseUnsigned(usize, line, 10) catch break;
+
         if(isFreshBinary(ranges[0..merged_count], id)) {
             fresh_food += 1;
         }
@@ -184,6 +194,15 @@ pub fn main() !void {
 
 fn lessThan(_: void, a: Range, b: Range) bool {
     return a.start < b.start;
+}
+
+fn isFreshLinear(ranges: []Range, id: usize) bool {
+    for (ranges) |r| {
+        if(id >= r.start and id <= r.end ) {
+            return true;
+        }
+    }
+    return false;
 }
 
 fn isFreshBinary(ranges: []Range, id: usize) bool {
