@@ -7,6 +7,38 @@ const OpType = enum(u2) { mul, add };
 
 const ArgError = error{MissingPath};
 
+
+
+fn parseHorizontal(contents: []const u8, offset: usize, width: usize) usize {
+    var value: usize = 0;
+    for (0..width) |i| {
+        const j = offset + i;
+        if(contents[j] == ' ') {
+            if(value != 0) {
+                return value;
+            }
+            else continue;
+        }
+        value = value*10 + (contents[j] - '0');
+    }
+    return value;
+}
+
+fn parseVertical(contents: []const u8, offset: usize, line_length: usize, count: usize ) usize {
+    var value: usize = 0;
+    for (0..count) |i| {
+        const j = offset + line_length*i;
+        if(contents[j] == ' ') {
+            if(value != 0) {
+                return value;
+            }
+            else continue;
+        }
+        value = value*10 + (contents[j] - '0');
+    }
+    return value;
+}
+
 pub fn part1(file: *std.fs.File) !usize {
     // Set up allocator state
     var alloc_state = std.heap.DebugAllocator(.{
@@ -42,10 +74,7 @@ pub fn part1(file: *std.fs.File) !usize {
         // Extract the numbers in question
         for (0..rows) |i| {
             const start = offset + line_length * i;
-            var buf: []const u8 = contents[start..(start + p.width)];
-            buf = std.mem.trim(u8, buf, " ");
-
-            const value = try std.fmt.parseUnsigned(usize, buf, 10);
+            const value = parseHorizontal(contents, start, p.width);
             switch (p.op) {
                 .add => result += value,
                 .mul => result *= value,
@@ -56,11 +85,49 @@ pub fn part1(file: *std.fs.File) !usize {
         offset += p.width + 1;
     }
 
-    //std.debug.print("Contents: '''{s}'''\n", .{contents[0..(op_start-1)]});
-    //std.debug.print("Problems:\n", .{});
-    //for(problems) |p| {
-    //    std.debug.print("| {any}\n", .{p});
-    //}
+    return sum;
+}
+
+pub fn part2(file: *std.fs.File) !usize {
+    // Set up allocator state
+    var alloc_state = std.heap.DebugAllocator(.{
+        .safety = true,
+        //.verbose_log = true
+    }).init;
+    defer std.debug.assert(alloc_state.deinit() == .ok);
+
+    var arena_state = std.heap.ArenaAllocator.init(alloc_state.allocator());
+    defer arena_state.deinit();
+    const alloc = arena_state.allocator();
+
+    // Read file and standardize newlines
+    var contents = try readFile(file, alloc);
+    contents = @constCast(removeScalar(u8, contents, '\r'));
+    contents = @constCast(std.mem.trim(u8, contents, "\n"));
+
+    _, const problems = parseProblems(contents);
+    const line_length = std.mem.indexOfScalar(u8, contents, '\n').? + 1;
+    const rows = std.mem.count(u8, contents, "\n");
+
+    var sum: usize = 0;
+    var offset: usize = 0;
+    for(problems) |p| {
+        var result: usize = switch (p.op) {
+            .add => 0,
+            .mul => 1,
+        };
+
+        for (0..p.width) |i| {
+            const value = parseVertical(contents, offset+i, line_length, rows);
+            switch (p.op) {
+                .add => result += value,
+                .mul => result *= value,
+            }
+        }
+
+        sum += result;
+        offset += p.width + 1;
+    }
     return sum;
 }
 

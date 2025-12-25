@@ -46,7 +46,7 @@ pub fn main() !void {
 
         const value = try solution.part2(&file);
 
-        const mean, const stdev = try benchmark(benchAmount, &file, solution.part1);
+        const mean, const stdev = try benchmark(benchAmount, &file, solution.part2);
         std.debug.print("Part 2 ({d:.2}us += {d:.2}us): {d}\n", .{ mean / 1000, stdev / 1000, value });
     }
 }
@@ -72,10 +72,11 @@ fn benchmark(
     var results: [n]f64 = undefined;
     for (0..n) |i| {
         try file.seekTo(0);
-        const startTime = try Instant.now();
 
+        const startTime = try Instant.now();
         _ = try benchFn(file);
         const endTime = try Instant.now();
+
         results[i] = @floatFromInt(endTime.since(startTime));
     }
 
