@@ -9,7 +9,7 @@ const Range = struct {
 
     fn merge(a: Range, b: Range) ?Range {
         // Cannot merge if ranges do not overlap
-        if(@min(a.end, b.end) < @max(a.start, b.start)) {
+        if (@min(a.end, b.end) < @max(a.start, b.start)) {
             return null;
         }
 
@@ -17,7 +17,6 @@ const Range = struct {
             .start = @min(a.start, b.start),
             .end = @max(a.end, b.end),
         };
-
     }
 };
 
@@ -33,7 +32,7 @@ test "Merge concatenated ranges" {
 
     const merged = a.merge(b);
 
-    try std.testing.expectEqual(Range{.start=0, .end = 2 }, merged);
+    try std.testing.expectEqual(Range{ .start = 0, .end = 2 }, merged);
 }
 
 test "Merge overlapping ranges" {
@@ -41,7 +40,7 @@ test "Merge overlapping ranges" {
     const b = Range{ .start = 1, .end = 3 };
     const merged = a.merge(b);
 
-    try std.testing.expectEqual(Range{.start=0, .end = 3 }, merged);
+    try std.testing.expectEqual(Range{ .start = 0, .end = 3 }, merged);
 }
 
 test "Merge subset ranges" {
@@ -49,10 +48,10 @@ test "Merge subset ranges" {
     const b = Range{ .start = 1, .end = 2 };
     const merged = a.merge(b);
 
-    try std.testing.expectEqual(Range{.start=0, .end = 3 }, merged);
+    try std.testing.expectEqual(Range{ .start = 0, .end = 3 }, merged);
 }
 
-const LineReader =  struct {
+const LineReader = struct {
     iterator: std.mem.SplitIterator(u8, .scalar),
     contents: []u8,
 
@@ -63,10 +62,7 @@ const LineReader =  struct {
 
         const it = std.mem.splitScalar(u8, buf, '\n');
 
-        return .{
-            .contents = buf,
-            .iterator = it
-        };
+        return .{ .contents = buf, .iterator = it };
     }
     fn deinit(self: LineReader, allocator: std.mem.Allocator) void {
         allocator.free(self.contents);
@@ -74,13 +70,13 @@ const LineReader =  struct {
 
     fn next(self: *LineReader) ?[]const u8 {
         const line = self.iterator.next() orelse return null;
-        if(line.len == 0) {
+        if (line.len == 0) {
             return line;
         }
-        if(line[line.len-1] == '\r') {
-            return line[0..(line.len-1)];
+        if (line[line.len - 1] == '\r') {
+            return line[0..(line.len - 1)];
         }
-            return line;
+        return line;
         //const trimmed = std.mem.trim(u8, line, "\r\n");
         //return trimmed;
     }
@@ -89,7 +85,6 @@ const LineReader =  struct {
         self.iterator.reset();
     }
 };
-
 
 const Allocator = std.heap.DebugAllocator(.{});
 
@@ -102,7 +97,7 @@ pub fn part2(file: *std.fs.File) !usize {
     }).init;
     defer {
         const state = allocator_state.deinit();
-        if(state == .leak) @panic("Leak detected");
+        if (state == .leak) @panic("Leak detected");
     }
 
     //var arena = Allocator.init(std.heap.page_allocator);
@@ -112,12 +107,11 @@ pub fn part2(file: *std.fs.File) !usize {
     var lines = try LineReader.init(file, allocator);
     defer lines.deinit(allocator);
 
-
     // Count parts of the file
     var range_count: usize = 0;
-    while(lines.next()) |line| {
-        if(line.len == 0) break;
-        if(std.mem.indexOfScalar(u8, line, '-')) |_| {
+    while (lines.next()) |line| {
+        if (line.len == 0) break;
+        if (std.mem.indexOfScalar(u8, line, '-')) |_| {
             range_count += 1;
         }
     }
@@ -127,13 +121,10 @@ pub fn part2(file: *std.fs.File) !usize {
 
     // Parse file contents
     lines.reset();
-    for(0..range_count) |i| {
+    for (0..range_count) |i| {
         const line = lines.next().?;
         const split = std.mem.indexOfScalar(u8, line, '-') orelse unreachable;
-        ranges[i] = .{
-            .start = try std.fmt.parseInt(usize, line[0..split], 10),
-            .end = try std.fmt.parseInt(usize, line[(split+1)..], 10)
-        };
+        ranges[i] = .{ .start = try std.fmt.parseInt(usize, line[0..split], 10), .end = try std.fmt.parseInt(usize, line[(split + 1)..], 10) };
     }
 
     // Merge overlapping ranges into one
@@ -143,19 +134,18 @@ pub fn part2(file: *std.fs.File) !usize {
     _ = lines.next();
 
     var fresh_food: usize = 0;
-    while(lines.next()) |line| {
+    while (lines.next()) |line| {
         const id = std.fmt.parseUnsigned(usize, line, 10) catch break;
 
-        if(isFreshBinary(ranges[0..merged_count], id)) {
+        if (isFreshBinary(ranges[0..merged_count], id)) {
             fresh_food += 1;
         }
     }
 
     var fresh_total: usize = 0;
-    for(ranges[0..merged_count]) |r| {
+    for (ranges[0..merged_count]) |r| {
         fresh_total += r.end - r.start + 1;
     }
-
 
     return fresh_total;
 
@@ -166,14 +156,13 @@ pub fn part2(file: *std.fs.File) !usize {
     //std.debug.print("Time Taken: {d}us \n", .{millisTotal});
 }
 
-
 fn lessThan(_: void, a: Range, b: Range) bool {
     return a.start < b.start;
 }
 
 fn isFreshLinear(ranges: []Range, id: usize) bool {
     for (ranges) |r| {
-        if(id >= r.start and id <= r.end ) {
+        if (id >= r.start and id <= r.end) {
             return true;
         }
     }
@@ -182,23 +171,20 @@ fn isFreshLinear(ranges: []Range, id: usize) bool {
 
 fn isFreshBinary(ranges: []Range, id: usize) bool {
     var slice = ranges;
-    while(true) {
-        if(slice.len == 0) return false;
+    while (true) {
+        if (slice.len == 0) return false;
 
-        const i = slice.len/2;
+        const i = slice.len / 2;
         const middle = slice[i];
-        if(id >= middle.start and id <= middle.end ) {
+        if (id >= middle.start and id <= middle.end) {
             return true;
-        }
-        else if(id<middle.start) {
+        } else if (id < middle.start) {
             slice = slice[0..i];
-        }
-        else {
-            slice = slice[(i+1)..];
+        } else {
+            slice = slice[(i + 1)..];
         }
     }
 }
-
 
 fn mergeOverlapping(ranges: []Range) usize {
 
@@ -208,9 +194,9 @@ fn mergeOverlapping(ranges: []Range) usize {
     var cur_merge: usize = 0;
     var i: usize = 1;
     var merged_count: usize = 0;
-    while((i+merged_count) < ranges.len) {
-        ranges[i] = ranges[i+merged_count];
-        if(ranges[cur_merge].merge(ranges[i])) |merged| {
+    while ((i + merged_count) < ranges.len) {
+        ranges[i] = ranges[i + merged_count];
+        if (ranges[cur_merge].merge(ranges[i])) |merged| {
             merged_count += 1;
             ranges[cur_merge] = merged;
         } else {
@@ -221,7 +207,6 @@ fn mergeOverlapping(ranges: []Range) usize {
     return ranges.len - merged_count;
 }
 
-
 fn calculateMaxLineLength(file: *std.fs.File) !usize {
     var buffer: [64]u8 = undefined;
 
@@ -230,16 +215,16 @@ fn calculateMaxLineLength(file: *std.fs.File) !usize {
     var reader = &reader_state.interface;
 
     var max_length: usize = 0;
-    while(true) {
+    while (true) {
         const line_length = try reader.discardDelimiterExclusive('\n');
-        if(line_length == 0) {
+        if (line_length == 0) {
             break;
         }
         max_length = @max(max_length, line_length);
         _ = reader.discard(@enumFromInt(1)) catch |err| switch (err) {
             // TODO: For some reason this EndOfStream is never detected. Strange...
             error.EndOfStream => break,
-            else  => return err
+            else => return err,
         };
     }
     return max_length;

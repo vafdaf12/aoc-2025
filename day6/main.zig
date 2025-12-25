@@ -5,12 +5,7 @@ const File = std.fs.File;
 
 const OpType = enum(u2) { mul, add };
 
-const ArgError = error{
-    MissingPath
-};
-
-
-
+const ArgError = error{MissingPath};
 
 pub fn part1(file: *std.fs.File) !usize {
     // Set up allocator state
@@ -24,15 +19,12 @@ pub fn part1(file: *std.fs.File) !usize {
     defer arena_state.deinit();
     const alloc = arena_state.allocator();
 
-
-
     // Read file and standardize newlines
     var contents = try readFile(file, alloc);
     contents = @constCast(removeScalar(u8, contents, '\r'));
     contents = @constCast(std.mem.trim(u8, contents, "\n"));
 
     _, const problems = parseProblems(contents);
-
 
     const rows = std.mem.count(u8, contents, "\n");
     const line_length = std.mem.indexOfScalar(u8, contents, '\n').? + 1;
@@ -41,21 +33,20 @@ pub fn part1(file: *std.fs.File) !usize {
 
     //var problem_buffer = try alloc.alloc(usize, rows);
     var offset: usize = 0;
-    for(problems) |p| {
-
-        var result: usize = switch(p.op) {
+    for (problems) |p| {
+        var result: usize = switch (p.op) {
             .add => 0,
             .mul => 1,
         };
 
         // Extract the numbers in question
-        for(0..rows) |i| {
-            const start = offset + line_length*i;
+        for (0..rows) |i| {
+            const start = offset + line_length * i;
             var buf: []const u8 = contents[start..(start + p.width)];
             buf = std.mem.trim(u8, buf, " ");
 
             const value = try std.fmt.parseUnsigned(usize, buf, 10);
-            switch(p.op) {
+            switch (p.op) {
                 .add => result += value,
                 .mul => result *= value,
             }
@@ -76,9 +67,9 @@ pub fn part1(file: *std.fs.File) !usize {
 fn removeScalar(comptime T: type, contents: []T, match: T) []const T {
     var i: usize = 0;
     var j: usize = 0;
-    while(j < contents.len) {
+    while (j < contents.len) {
         contents[i] = contents[j];
-        if(contents[j] == match) {
+        if (contents[j] == match) {
             j += 1;
         } else {
             i += 1;
@@ -88,7 +79,6 @@ fn removeScalar(comptime T: type, contents: []T, match: T) []const T {
     return contents[0..i];
 }
 
-
 fn readFile(file: *File, allocator: std.mem.Allocator) ![]u8 {
     const stat = try file.stat();
     const buf = try allocator.alloc(u8, stat.size);
@@ -97,37 +87,30 @@ fn readFile(file: *File, allocator: std.mem.Allocator) ![]u8 {
     return buf;
 }
 
-
-
 const Operation = enum(u1) { add, mul };
-const Problem = packed struct {
-    op: Operation,
-    width: u7
-};
-
+const Problem = packed struct { op: Operation, width: u7 };
 
 // Parses the problems, placing the result in-place of the original string array
-fn parseProblems(contents: []u8) struct{usize, []Problem} {
+fn parseProblems(contents: []u8) struct { usize, []Problem } {
     const op_start = std.mem.indexOfAny(u8, contents, "*+").?;
     const ops = contents[op_start..];
 
     const output = std.mem.bytesAsSlice(Problem, ops);
 
-
     var i: usize = 0;
     for (ops, 0..) |c, j| {
-        if((c == '+' or c == '*')) {
-            if(j != 0) i += 1;
+        if ((c == '+' or c == '*')) {
+            if (j != 0) i += 1;
             output[i] = @bitCast(@as(u8, 0));
         }
 
-        switch(c) {
-            '+' => output[i].op = .add ,
-            '*' => output[i].op = .mul ,
-            ' ' => output[i].width += 1 ,
-            else => unreachable
+        switch (c) {
+            '+' => output[i].op = .add,
+            '*' => output[i].op = .mul,
+            ' ' => output[i].width += 1,
+            else => unreachable,
         }
     }
     output[i].width += 1;
-    return .{op_start, output[0..(i+1)]};
+    return .{ op_start, output[0..(i + 1)] };
 }

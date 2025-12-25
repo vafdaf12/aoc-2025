@@ -1,7 +1,7 @@
 const std = @import("std");
 const Instant = std.time.Instant;
 
-const BitGrid = struct{
+const BitGrid = struct {
     width: u32,
     height: u32,
     data: []u8,
@@ -11,25 +11,12 @@ const BitGrid = struct{
         byte: u29,
     };
 
-    const Neighbor = packed struct {
-        nw: bool,
-        n: bool,
-        ne: bool,
-        sw: bool,
-        s: bool,
-        se: bool,
-        w: bool,
-        e: bool
-    };
+    const Neighbor = packed struct { nw: bool, n: bool, ne: bool, sw: bool, s: bool, se: bool, w: bool, e: bool };
 
     fn init(width: u32, height: u32, alloc: std.mem.Allocator) !BitGrid {
-        const total = width*height;
+        const total = width * height;
         const num_bytes = std.math.divCeil(usize, total, 8) catch unreachable;
-        const grid = BitGrid{
-            .width = width,
-            .height = height,
-            .data = try alloc.alloc(u8, num_bytes)
-        };
+        const grid = BitGrid{ .width = width, .height = height, .data = try alloc.alloc(u8, num_bytes) };
         @memset(grid.data, 0);
         return grid;
     }
@@ -44,10 +31,9 @@ const BitGrid = struct{
         alloc.free(self.data);
     }
 
-
     fn get(self: BitGrid, x: i32, y: i32) ?bool {
-        if(x < 0 or x >= self.width) return null;
-        if(y < 0 or y >= self.height) return null;
+        if (x < 0 or x >= self.width) return null;
+        if (y < 0 or y >= self.height) return null;
 
         const index = self.bitPosition(@bitCast(x), @bitCast(y));
         const mask = bitMask(index.offset);
@@ -55,10 +41,9 @@ const BitGrid = struct{
         return self.data[index.byte] & mask != 0;
     }
 
-
     fn set(self: BitGrid, x: i32, y: i32) error{OutOfBounds}!void {
-        if(x < 0 or x >= self.width) return error.OutOfBounds;
-        if(y < 0 or y >= self.height) return error.OutOfBounds;
+        if (x < 0 or x >= self.width) return error.OutOfBounds;
+        if (y < 0 or y >= self.height) return error.OutOfBounds;
 
         const index = self.bitPosition(@bitCast(x), @bitCast(y));
         const mask = bitMask(index.offset);
@@ -67,8 +52,8 @@ const BitGrid = struct{
     }
 
     fn unset(self: BitGrid, x: i32, y: i32) error{OutOfBounds}!void {
-        if(x < 0 or x >= self.width) return error.OutOfBounds;
-        if(y < 0 or y >= self.height) return error.OutOfBounds;
+        if (x < 0 or x >= self.width) return error.OutOfBounds;
+        if (y < 0 or y >= self.height) return error.OutOfBounds;
 
         const index = self.bitPosition(@bitCast(x), @bitCast(y));
         const mask = bitMask(index.offset);
@@ -77,7 +62,7 @@ const BitGrid = struct{
     }
 
     fn unsetGrid(self: BitGrid, other: BitGrid) error{SizeMismatch}!void {
-        if(self.width != other.width or self.height != other.height) {
+        if (self.width != other.width or self.height != other.height) {
             return error.SizeMismatch;
         }
         for (0..self.data.len) |i| {
@@ -90,49 +75,47 @@ const BitGrid = struct{
     }
 
     fn getNeighbors(self: BitGrid, x: i32, y: i32) ?Neighbor {
-        if(x < 0 or x >= self.width) return null;
-        if(y < 0 or y >= self.height) return null;
+        if (x < 0 or x >= self.width) return null;
+        if (y < 0 or y >= self.height) return null;
 
         var neighbors: Neighbor = @bitCast(@as(u8, 0));
-        if(x > 0) {
-            neighbors.w = self.get(x-1, y).?;
-            if(y > 0) {
-                neighbors.nw = self.get(x-1, y-1).?;
+        if (x > 0) {
+            neighbors.w = self.get(x - 1, y).?;
+            if (y > 0) {
+                neighbors.nw = self.get(x - 1, y - 1).?;
             }
-            if(y < self.height-1) {
-                neighbors.sw = self.get(x-1, y+1).?;
+            if (y < self.height - 1) {
+                neighbors.sw = self.get(x - 1, y + 1).?;
             }
         }
-        if(x < self.width-1) {
-            neighbors.e = self.get(x+1, y).?;
-            if(y > 0) {
-                neighbors.ne = self.get(x+1, y-1).?;
+        if (x < self.width - 1) {
+            neighbors.e = self.get(x + 1, y).?;
+            if (y > 0) {
+                neighbors.ne = self.get(x + 1, y - 1).?;
             }
-            if(y < self.height-1) {
-                neighbors.se = self.get(x+1, y+1).?;
+            if (y < self.height - 1) {
+                neighbors.se = self.get(x + 1, y + 1).?;
             }
         }
 
-        if(y > 0) {
-            neighbors.n = self.get(x, y-1).?;
+        if (y > 0) {
+            neighbors.n = self.get(x, y - 1).?;
         }
-        if(y < self.height-1) {
-            neighbors.s= self.get(x, y+1).?;
+        if (y < self.height - 1) {
+            neighbors.s = self.get(x, y + 1).?;
         }
         return neighbors;
     }
 
-
     inline fn bitPosition(self: BitGrid, x: u32, y: u32) Index {
-        return @bitCast(self.width*y + x);
+        return @bitCast(self.width * y + x);
     }
     inline fn bitMask(offset: u3) u8 {
         return @as(u8, 1) << 7 - offset;
     }
 };
 
-
-fn calculateGridSize(file: *std.fs.File) !struct{u16, u16} {
+fn calculateGridSize(file: *std.fs.File) !struct { u16, u16 } {
 
     // Find the grid size
     var width_found = false;
@@ -141,23 +124,23 @@ fn calculateGridSize(file: *std.fs.File) !struct{u16, u16} {
 
     var buf: [64]u8 = undefined;
     try file.seekTo(0);
-    while(try file.getPos() != try file.getEndPos()) {
+    while (try file.getPos() != try file.getEndPos()) {
         const n = try file.read(&buf);
 
         // TODO: Figure out a way to not have this branch
-        if(!width_found) {
+        if (!width_found) {
             const index = std.mem.indexOfAny(u8, buf[0..n], "\r\n");
             width += @truncate(index orelse n);
             width_found = index != null;
         }
-        for(buf[0..n]) |c| {
-            if(c == '\n') {
+        for (buf[0..n]) |c| {
+            if (c == '\n') {
                 height += 1;
             }
         }
     }
 
-    return .{width, height};
+    return .{ width, height };
 }
 
 fn parseGrid(file: *std.fs.File, out: *BitGrid) !void {
@@ -166,37 +149,36 @@ fn parseGrid(file: *std.fs.File, out: *BitGrid) !void {
 
     var x: u31 = 0;
     var y: u31 = 0;
-    while(try file.getPos() != try file.getEndPos()) {
+    while (try file.getPos() != try file.getEndPos()) {
         const n = try file.read(&buf);
-        chunk: for(buf[0..n]) |c| {
-            if(c == '\r') continue :chunk;
-            if(c == '\n') {
+        chunk: for (buf[0..n]) |c| {
+            if (c == '\r') continue :chunk;
+            if (c == '\n') {
                 y += 1;
                 x = 0;
                 continue :chunk;
             }
 
-            switch(c) {
+            switch (c) {
                 '.' => out.unset(x, y) catch unreachable,
                 '@' => out.set(x, y) catch unreachable,
-                else => std.debug.panic("Invalid cell value: '{d}'\n", .{c})
+                else => std.debug.panic("Invalid cell value: '{d}'\n", .{c}),
             }
             x += 1;
         }
     }
 }
 
-
 fn countAccessible(grid: BitGrid, flags: BitGrid) !usize {
     var sum: usize = 0;
-    for(0..grid.height) |y| {
-        for(0..grid.width) |x| {
-            if(!grid.get(@intCast(x), @intCast(y)).?) {
+    for (0..grid.height) |y| {
+        for (0..grid.width) |x| {
+            if (!grid.get(@intCast(x), @intCast(y)).?) {
                 continue;
             }
 
             const n = grid.getNeighbors(@intCast(x), @intCast(y)).?;
-            if(@popCount(@as(u8, @bitCast(n))) < 4) {
+            if (@popCount(@as(u8, @bitCast(n))) < 4) {
                 try flags.set(@intCast(x), @intCast(y));
                 sum += 1;
             }
@@ -205,12 +187,11 @@ fn countAccessible(grid: BitGrid, flags: BitGrid) !usize {
     return sum;
 }
 
-
 fn printGrid(grid: BitGrid, char: u8) !void {
-    for(0..grid.height) |y| {
+    for (0..grid.height) |y| {
         std.debug.print("|", .{});
-        for(0..grid.width) |x| {
-            switch(grid.get(@intCast(x), @intCast(y)).?) {
+        for (0..grid.width) |x| {
+            switch (grid.get(@intCast(x), @intCast(y)).?) {
                 true => std.debug.print("{c}", .{char}),
                 false => std.debug.print(" ", .{}),
             }
@@ -220,7 +201,6 @@ fn printGrid(grid: BitGrid, char: u8) !void {
 }
 
 pub fn part2(file: *std.fs.File) !usize {
-
 
     // Initialize memory arena
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
@@ -241,14 +221,12 @@ pub fn part2(file: *std.fs.File) !usize {
 
     var count = try countAccessible(grid, flagGrid);
     var sum: usize = 0;
-    while(count > 0) {
+    while (count > 0) {
         sum += count;
         try grid.unsetGrid(flagGrid);
         flagGrid.clear();
         count = try countAccessible(grid, flagGrid);
     }
-
-
 
     // Print divider
     //for (0..(grid.width+2)) |_| {
@@ -260,8 +238,6 @@ pub fn part2(file: *std.fs.File) !usize {
 
     //std.debug.print("Grid size: {d}x{d}\n", .{grid.width, grid.height});
 
-
     // Set up stdout buffer
     return sum;
-
 }

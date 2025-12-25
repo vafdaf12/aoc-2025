@@ -8,7 +8,7 @@ fn computeValue(bank: []u8, sol: Solution) usize {
     for (sol) |i| {
         const v = bank[i];
         if (v >= 10) std.debug.panic("Invalid digit {d}\n", .{v});
-        value = value*10 + v;
+        value = value * 10 + v;
     }
     return value;
 }
@@ -28,20 +28,19 @@ pub fn part2(file: *std.fs.File) !usize {
 
     var sum: usize = 0;
     try file.seekTo(0);
-    while(try file.getPos() != try file.getEndPos()) {
+    while (try file.getPos() != try file.getEndPos()) {
         // Read a full bank of batteries from disk, skipping the \r\n
         const n = try file.read(bankBuffer);
-        if(n != bankSize) {
-            std.debug.panic("Expected to read {d} bytes. Found {d} instead", .{bankSize, n});
+        if (n != bankSize) {
+            std.debug.panic("Expected to read {d} bytes. Found {d} instead", .{ bankSize, n });
         }
         try file.seekBy(2);
 
         var solution: [12]usize = undefined;
-        for(0..solution.len) |i|  {
-
+        for (0..solution.len) |i| {
             const partsLeft = solution.len - i - 1;
 
-            const startIndex = if(i == 0) 0 else solution[i-1]+1;
+            const startIndex = if (i == 0) 0 else solution[i - 1] + 1;
             const endIndex = bankBuffer.len - partsLeft;
 
             const index = std.mem.indexOfMax(u8, bankBuffer[startIndex..endIndex]);
@@ -49,7 +48,7 @@ pub fn part2(file: *std.fs.File) !usize {
         }
 
         // Convert them to their numerical value
-        for(0..bankBuffer.len) |i| {
+        for (0..bankBuffer.len) |i| {
             bankBuffer[i] -= '0';
         }
         const value = computeValue(bankBuffer, solution);

@@ -22,22 +22,22 @@ const Dial = struct {
         const revolutions = @divFloor(amount, SIZE);
         const netMovement = @mod(amount, SIZE);
 
-        if(self.position == 0 or netMovement < self.position) {
+        if (self.position == 0 or netMovement < self.position) {
             return revolutions;
         } else {
-            return revolutions+1;
+            return revolutions + 1;
         }
     }
 
     fn countRightCrossings(self: Dial, amount: u32) u32 {
         const revolutions = amount / SIZE;
         const netMovement = @mod(amount, SIZE);
-        const distance = 100-self.position;
+        const distance = 100 - self.position;
 
-        if(self.position == 0 or netMovement < distance) {
+        if (self.position == 0 or netMovement < distance) {
             return revolutions;
         } else {
-            return revolutions+1;
+            return revolutions + 1;
         }
     }
 };
@@ -56,15 +56,13 @@ pub fn part2(file: *std.fs.File) !usize {
         const trimmed = std.mem.trimEnd(u8, line, "\r");
         const parsed = try std.fmt.parseUnsigned(u16, trimmed[1..], 10);
 
-        if (trimmed[0] == 'R'){
+        if (trimmed[0] == 'R') {
             password += dial.countRightCrossings(parsed);
             dial.turnRight(parsed);
-        }else {
+        } else {
             password += dial.countLeftCrossings(parsed);
             dial.turnLeft(parsed);
         }
     }
     return password;
 }
-
-
