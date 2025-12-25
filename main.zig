@@ -4,6 +4,7 @@ const config = @import("config");
 
 const Instant = std.time.Instant;
 
+
 pub fn main() !void {
     // Set up allocator state
     var alloc_state = std.heap.DebugAllocator(.{}).init;
@@ -30,30 +31,26 @@ pub fn main() !void {
         @compileError("Day has no executable solutions");
     }
 
+    std.debug.print("Samples: {d}\n", .{config.samples});
+
+    const benchAmount = config.samples;
     if(@hasDecl(solution, "part1")) {
         try file.seekTo(0);
 
-        const startTime = try Instant.now();
 
         const value = try solution.part1(&file);
-        const endTime = try Instant.now();
+        const time = try benchmark(benchAmount, &file, solution.part1) / 1000;
 
-        const elapsed = endTime.since(startTime) / 1000 / 1000;
-
-        std.debug.print("Part 1 ({d}ms): {d}\n", .{elapsed, value});
+        std.debug.print("Part 1 ({d}us): {d}\n", .{time, value});
     }
 
     if(@hasDecl(solution, "part2")) {
         try file.seekTo(0);
 
-        const startTime = try Instant.now();
-
         const value = try solution.part2(&file);
-        const endTime = try Instant.now();
+        const time = try benchmark(benchAmount, &file, solution.part2) / 1000;
 
-        const elapsed = endTime.since(startTime) / 1000 / 1000;
-
-        std.debug.print("Part 2 ({d}ms): {d}\n", .{elapsed, value});
+        std.debug.print("Part 2 ({d}us): {d}\n", .{time, value});
     }
 }
 
@@ -68,4 +65,25 @@ fn readFilename(alloc: std.mem.Allocator) ![]u8 {
     @memcpy(arg, args[1]);
 
     return arg;
+}
+
+
+fn benchmark(comptime n: usize, file: *std.fs.File,
+    comptime benchFn: fn (*std.fs.File) anyerror!usize,
+ ) !u64 {
+    var results: [n]u64 = undefined;
+    for(0..n) |i| {
+        try file.seekTo(0);
+        const startTime = try Instant.now();
+
+        _ = try benchFn(file);
+        const endTime = try Instant.now();
+        results[i] = endTime.since(startTime);
+    }
+
+    var sum: u64 = 0;
+    for(results) |t| {
+        sum += t;
+    }
+    return sum / n;
 }
