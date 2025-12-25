@@ -93,7 +93,7 @@ const LineReader =  struct {
 
 const Allocator = std.heap.DebugAllocator(.{});
 
-pub fn main() !void {
+pub fn part2(file: *std.fs.File) !usize {
     //std.heap.DebugAllocator(comptime config: Config)
 
     var allocator_state = std.heap.DebugAllocator(.{
@@ -109,31 +109,7 @@ pub fn main() !void {
     //defer arena.deinit();
     const allocator = allocator_state.allocator();
 
-    // Set up stdout buffer
-    var stdout_buf: [256]u8 = undefined;
-    var stdout_writer = std.fs.File.stdout().writer(&stdout_buf);
-    var stdout = &stdout_writer.interface;
-
-    // I do not like that Zig REQUIRES allocations to read CLI arguments.
-    const args = try std.process.argsAlloc(allocator);
-    defer std.process.argsFree(allocator, args);
-    if(args.len == 1) {
-        try stdout.writeAll("You numbskull! Supply a file name!");
-        try stdout.flush();
-        std.process.exit(1);
-    }
-    std.debug.print("Arguments:\n", .{});
-    for(args) |arg| {
-        std.debug.print("| '{s}'\n", .{arg});
-    }
-
-
-    // Open the file for reading
-    var file = try std.fs.cwd().openFile(args[1], .{});
-    defer file.close();
-
-
-    var lines = try LineReader.init(&file, allocator);
+    var lines = try LineReader.init(file, allocator);
     defer lines.deinit(allocator);
 
 
@@ -166,7 +142,6 @@ pub fn main() !void {
 
     _ = lines.next();
 
-    const startTime = try Instant.now();
     var fresh_food: usize = 0;
     while(lines.next()) |line| {
         const id = std.fmt.parseUnsigned(usize, line, 10) catch break;
@@ -181,14 +156,14 @@ pub fn main() !void {
         fresh_total += r.end - r.start + 1;
     }
 
-    const endTime = try Instant.now();
-    const millisTotal = endTime.since(startTime) / 1000;
 
-    std.debug.print("Total Ranges: {d}\n", .{ranges.len});
-    std.debug.print("Merged Ranges: {d}\n", .{merged_count});
-    std.debug.print("Fresh Food: {d}\n", .{fresh_food});
-    std.debug.print("Fresh Total: {d}\n", .{fresh_total});
-    std.debug.print("Time Taken: {d}us \n", .{millisTotal});
+    return fresh_total;
+
+    //std.debug.print("Total Ranges: {d}\n", .{ranges.len});
+    //std.debug.print("Merged Ranges: {d}\n", .{merged_count});
+    //std.debug.print("Fresh Food: {d}\n", .{fresh_food});
+    //std.debug.print("Fresh Total: {d}\n", .{fresh_total});
+    //std.debug.print("Time Taken: {d}us \n", .{millisTotal});
 }
 
 

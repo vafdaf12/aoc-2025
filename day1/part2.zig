@@ -42,23 +42,14 @@ const Dial = struct {
     }
 };
 
-pub fn main() !void {
-    // Open the file for reading
-    var file = try std.fs.cwd().openFile("input.txt", .{});
-    defer file.close();
-
+pub fn part2(file: *std.fs.File) !usize {
     // Set up the reading buffer
     var readBuf: [8]u8 = undefined;
     var fileReader = file.reader(&readBuf);
     var reader = &fileReader.interface;
 
-    // Set up stdout buffer
-    var stdoutBuf: [128]u8 = undefined;
-    var stdoutWriter = std.fs.File.stdout().writer(&stdoutBuf);
-    var stdout = &stdoutWriter.interface;
-
     var dial = Dial.init();
-    var password: u32 = 0;
+    var password: usize = 0;
 
     while (try reader.takeDelimiter('\n')) |line| {
         // Windows is horrid.
@@ -73,8 +64,7 @@ pub fn main() !void {
             dial.turnLeft(parsed);
         }
     }
-    try stdout.print("Password = {d}\n", .{password});
-    try stdout.flush();
+    return password;
 }
 
 

@@ -12,7 +12,7 @@ const ArgError = error{
 
 
 
-pub fn main() !void {
+pub fn part1(file: *std.fs.File) !usize {
     // Set up allocator state
     var alloc_state = std.heap.DebugAllocator(.{
         .safety = true,
@@ -24,27 +24,14 @@ pub fn main() !void {
     defer arena_state.deinit();
     const alloc = arena_state.allocator();
 
-    const name = readFilename(alloc) catch |err| switch(err) {
-        error.MissingPath => {
-            std.debug.print("You forgot the file name, silly billy :)\n", .{});
-            std.process.exit(1);
-        },
-        else  => |e| @panic(@errorName(e))
-    };
 
-    // Open the file for reading
-    var file = try std.fs.cwd().openFile(name, .{});
-    defer file.close();
-
-
-    const startTime = try Instant.now();
 
     // Read file and standardize newlines
-    var contents = try readFile(&file, alloc);
+    var contents = try readFile(file, alloc);
     contents = @constCast(removeScalar(u8, contents, '\r'));
     contents = @constCast(std.mem.trim(u8, contents, "\n"));
 
-    const op_start, const problems = parseProblems(contents);
+    _, const problems = parseProblems(contents);
 
 
     const rows = std.mem.count(u8, contents, "\n");
@@ -78,23 +65,12 @@ pub fn main() !void {
         offset += p.width + 1;
     }
 
-
-
-    const endTime = try Instant.now();
-    const elapsed = endTime.since(startTime) / 1000;
-
-
-
-
-    //const reader = std.io.Reader.fixed(contents);
-
-    std.debug.print("Input file: {s}!\n", .{name});
-    std.debug.print("Contents: '''{s}'''\n", .{contents[0..(op_start-1)]});
-    std.debug.print("Problems:\n", .{});
-    for(problems) |p| {
-        std.debug.print("| {any}\n", .{p});
-    }
-    std.debug.print("Result({d}us): {d}\n", .{elapsed, sum});
+    //std.debug.print("Contents: '''{s}'''\n", .{contents[0..(op_start-1)]});
+    //std.debug.print("Problems:\n", .{});
+    //for(problems) |p| {
+    //    std.debug.print("| {any}\n", .{p});
+    //}
+    return sum;
 }
 
 fn removeScalar(comptime T: type, contents: []T, match: T) []const T {
@@ -121,18 +97,6 @@ fn readFile(file: *File, allocator: std.mem.Allocator) ![]u8 {
     return buf;
 }
 
-fn readFilename(alloc: std.mem.Allocator) ![]u8 {
-    const args = try std.process.argsAlloc(alloc);
-    defer std.process.argsFree(alloc, args);
-    if(args.len <= 1) {
-        return error.MissingPath;
-    }
-
-    const arg = try alloc.alloc(u8, args[1].len);
-    @memcpy(arg, args[1]);
-
-    return arg;
-}
 
 
 const Operation = enum(u1) { add, mul };
@@ -147,7 +111,6 @@ fn parseProblems(contents: []u8) struct{usize, []Problem} {
     const op_start = std.mem.indexOfAny(u8, contents, "*+").?;
     const ops = contents[op_start..];
 
-    std.debug.print("Operations: '{s}'\n", .{ops});
     const output = std.mem.bytesAsSlice(Problem, ops);
 
 

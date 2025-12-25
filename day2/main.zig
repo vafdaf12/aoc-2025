@@ -71,14 +71,7 @@ fn sumInvalid(start: usize, end: usize) usize {
     return count;
 }
 
-pub fn main() !void {
-    // Open the file for reading
-    var cwd = std.fs.cwd();
-    var file = try cwd.openFile("input.txt", .{});
-    defer file.close();
-
-    const startTime = try Instant.now();
-
+pub fn part2(file: *std.fs.File) !usize {
     // Count the number of values to parse
     var rangeCount: usize = 0;
     while(try file.getPos() != try file.getEndPos()) {
@@ -103,14 +96,5 @@ pub fn main() !void {
 
         sum += sumInvalid(start, end);
     }
-    const endTime = try Instant.now();
-    const millisTotal = endTime.since(startTime) / 1000 / 1000;
-
-
-    // Set up stdout buffer
-    var stdoutBuf: [128]u8 = undefined;
-    var stdoutWriter = std.fs.File.stdout().writer(&stdoutBuf);
-    var stdout = &stdoutWriter.interface;
-    try stdout.print("Result ({d}ms): {d}\n", .{millisTotal,  sum});
-    try stdout.flush();
+    return sum;
 }

@@ -206,29 +206,21 @@ fn countAccessible(grid: BitGrid, flags: BitGrid) !usize {
 }
 
 
-fn printGrid(writer: *std.io.Writer, grid: BitGrid, char: u8) !void {
+fn printGrid(grid: BitGrid, char: u8) !void {
     for(0..grid.height) |y| {
-        try writer.writeByte('|');
+        std.debug.print("|", .{});
         for(0..grid.width) |x| {
             switch(grid.get(@intCast(x), @intCast(y)).?) {
-                true => try writer.writeByte(char),
-                false => try writer.writeByte(' '),
+                true => std.debug.print("{c}", .{char}),
+                false => std.debug.print(" ", .{}),
             }
         }
-        _ = try writer.write("|\n");
-        try writer.flush();
+        std.debug.print("|\n", .{});
     }
 }
 
-pub fn main() !void {
-    // Open the file for reading
-    var file = try std.fs.cwd().openFile("input.txt", .{});
-    defer file.close();
+pub fn part2(file: *std.fs.File) !usize {
 
-    // Set up stdout buffer
-    var stdout_buf: [256]u8 = undefined;
-    var stdout_writer = std.fs.File.stdout().writer(&stdout_buf);
-    var stdout = &stdout_writer.interface;
 
     // Initialize memory arena
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
@@ -236,19 +228,17 @@ pub fn main() !void {
     const allocator = arena.allocator();
 
     // Create the grid
-    const size = try calculateGridSize(&file);
+    const size = try calculateGridSize(file);
     var grid = try BitGrid.init(size[0], size[1], allocator);
     defer grid.deinit(allocator);
-    try parseGrid(&file, &grid);
+    try parseGrid(file, &grid);
 
     // Create flag grid
     var flagGrid = try BitGrid.init(size[0], size[1], allocator);
     defer flagGrid.deinit(allocator);
 
+    //try printGrid(grid, '@');
 
-    try printGrid(stdout, grid, '@');
-
-    const startTime = try Instant.now();
     var count = try countAccessible(grid, flagGrid);
     var sum: usize = 0;
     while(count > 0) {
@@ -258,26 +248,20 @@ pub fn main() !void {
         count = try countAccessible(grid, flagGrid);
     }
 
-    const endTime = try Instant.now();
-    const millisTotal = endTime.since(startTime) / 1000 / 1000;
 
 
     // Print divider
-    for (0..(grid.width+2)) |_| {
-        try stdout.writeByte('-');
-    }
-    try stdout.writeByte('\n');
-    try stdout.flush();
+    //for (0..(grid.width+2)) |_| {
+    //    std.debug.print("-", .{});
+    //}
+    //std.debug.print("\n", .{});
 
-    try printGrid(stdout, grid, '@');
+    //try printGrid(grid, '@');
 
-
-    try stdout.print("Grid size: {d}x{d}\n", .{grid.width, grid.height});
-    try stdout.flush();
+    //std.debug.print("Grid size: {d}x{d}\n", .{grid.width, grid.height});
 
 
     // Set up stdout buffer
-    try stdout.print("Result ({d}ms): {d}\n", .{millisTotal,  sum});
-    try stdout.flush();
+    return sum;
 
 }
