@@ -36,18 +36,18 @@ pub fn main() !void {
         try file.seekTo(0);
 
         const value = try solution.part1(&file);
-        const time = try benchmark(benchAmount, &file, solution.part1) / 1000;
+        const mean, const stdev = try benchmark(benchAmount, &file, solution.part1);
+        std.debug.print("Part 1 ({d:.2}us ± {d:.2}us): {d}\n", .{ mean / 1000, stdev / 1000, value });
 
-        std.debug.print("Part 1 ({d}us): {d}\n", .{ time, value });
     }
 
     if (@hasDecl(solution, "part2")) {
         try file.seekTo(0);
 
         const value = try solution.part2(&file);
-        const time = try benchmark(benchAmount, &file, solution.part2) / 1000;
 
-        std.debug.print("Part 2 ({d}us): {d}\n", .{ time, value });
+        const mean, const stdev = try benchmark(benchAmount, &file, solution.part1);
+        std.debug.print("Part 2 ({d:.2}us += {d:.2}us): {d}\n", .{ mean / 1000, stdev / 1000, value });
     }
 }
 
@@ -68,20 +68,29 @@ fn benchmark(
     comptime n: usize,
     file: *std.fs.File,
     comptime benchFn: fn (*std.fs.File) anyerror!usize,
-) !u64 {
-    var results: [n]u64 = undefined;
+) !struct { f64, f64 } {
+    var results: [n]f64 = undefined;
     for (0..n) |i| {
         try file.seekTo(0);
         const startTime = try Instant.now();
 
         _ = try benchFn(file);
         const endTime = try Instant.now();
-        results[i] = endTime.since(startTime);
+        results[i] = @floatFromInt(endTime.since(startTime));
     }
 
-    var sum: u64 = 0;
-    for (results) |t| {
-        sum += t;
+    var mean: f64 = 0;
+    for (results) |t| mean += t;
+    mean = @divTrunc(mean, n);
+
+    for (0..n) |i| {
+        results[i] = results[i] - mean;
+        results[i] *= results[i];
     }
-    return sum / n;
+
+    var variance: f64 = 0;
+    for (results) |t| variance += t;
+    variance = variance / (n - 1);
+
+    return .{ mean, std.math.sqrt(variance) };
 }
