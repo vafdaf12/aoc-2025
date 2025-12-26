@@ -1,4 +1,5 @@
 const std = @import("std");
+const lib = @import("lib");
 
 const Instant = std.time.Instant;
 const File = std.fs.File;
@@ -56,9 +57,7 @@ const LineReader = struct {
     contents: []u8,
 
     fn init(file: *File, allocator: std.mem.Allocator) !LineReader {
-        const stat = try file.stat();
-        const buf = try allocator.alloc(u8, stat.size);
-        std.debug.assert(try file.read(buf) == stat.size);
+        const buf = try lib.readFile(file, allocator);
 
         const it = std.mem.splitScalar(u8, buf, '\n');
 

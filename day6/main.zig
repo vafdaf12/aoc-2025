@@ -1,4 +1,5 @@
 const std = @import("std");
+const lib = @import("lib");
 
 const Instant = std.time.Instant;
 const File = std.fs.File;
@@ -48,8 +49,8 @@ pub fn part1(file: *std.fs.File) !usize {
     const alloc = arena_state.allocator();
 
     // Read file and standardize newlines
-    var contents = try readFile(file, alloc);
-    contents = @constCast(removeScalar(u8, contents, '\r'));
+    var contents = try lib.readFile(file, alloc);
+    contents = @constCast(lib.removeScalar(u8, contents, '\r'));
     contents = @constCast(std.mem.trim(u8, contents, "\n"));
 
     _, const problems = parseProblems(contents);
@@ -97,8 +98,8 @@ pub fn part2(file: *std.fs.File) !usize {
     const alloc = arena_state.allocator();
 
     // Read file and standardize newlines
-    var contents = try readFile(file, alloc);
-    contents = @constCast(removeScalar(u8, contents, '\r'));
+    var contents = try lib.readFile(file, alloc);
+    contents = @constCast(lib.removeScalar(u8, contents, '\r'));
     contents = @constCast(std.mem.trim(u8, contents, "\n"));
 
     _, const problems = parseProblems(contents);
@@ -127,28 +128,7 @@ pub fn part2(file: *std.fs.File) !usize {
     return sum;
 }
 
-fn removeScalar(comptime T: type, contents: []T, match: T) []const T {
-    var i: usize = 0;
-    var j: usize = 0;
-    while (j < contents.len) {
-        contents[i] = contents[j];
-        if (contents[j] == match) {
-            j += 1;
-        } else {
-            i += 1;
-            j += 1;
-        }
-    }
-    return contents[0..i];
-}
 
-fn readFile(file: *File, allocator: std.mem.Allocator) ![]u8 {
-    const stat = try file.stat();
-    const buf = try allocator.alloc(u8, stat.size);
-    std.debug.assert(try file.read(buf) == stat.size);
-
-    return buf;
-}
 
 const Operation = enum(u1) { add, mul };
 const Problem = packed struct { op: Operation, width: u7 };
