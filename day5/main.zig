@@ -153,9 +153,6 @@ pub fn part1(file: *std.fs.File) !usize {
     defer lines.deinit(allocator);
 
     // Count parts of the file
-    var startTime: Instant = undefined;
-
-    startTime = try Instant.now();
     var range_count: usize = 0;
     while (lines.next()) |line| {
         if (line.len == 0) break;
@@ -164,12 +161,10 @@ pub fn part1(file: *std.fs.File) !usize {
         }
     }
 
-    const time_count = (try Instant.now()).since(startTime);
 
     const ranges = try allocator.alloc(Range, range_count);
     defer allocator.free(ranges);
 
-    startTime = try Instant.now();
     // Parse file contents
     lines.reset();
     for (0..range_count) |i| {
@@ -180,17 +175,13 @@ pub fn part1(file: *std.fs.File) !usize {
             .end = try std.fmt.parseUnsigned(usize, line[(split + 1)..], 10),
         };
     }
-    const time_parse = (try Instant.now()).since(startTime);
 
     // Merge overlapping ranges into one
     //const merged_count = ranges.len;
-    startTime = try Instant.now();
     const merged_count = mergeOverlapping(ranges);
-    const time_merge = (try Instant.now()).since(startTime);
 
     _ = lines.next();
 
-    startTime = try Instant.now();
     var fresh_food: usize = 0;
     while (lines.next()) |line| {
         //const id = fastParse(usize, line);
@@ -200,19 +191,10 @@ pub fn part1(file: *std.fs.File) !usize {
             fresh_food += 1;
         }
     }
-    const time_check = (try Instant.now()).since(startTime);
-
-    _ = time_count;
-    _ = time_parse;
-    _ = time_merge;
-    _ = time_check;
 
 
 
-    //std.debug.print("Count time: {d}us\n", .{time_count / 1000});
-    //std.debug.print("Parse time: {d}us\n", .{time_parse / 1000});
-    //std.debug.print("Merge time: {d}us\n", .{time_merge / 1000});
-    //std.debug.print("Check time: {d}us\n", .{time_check / 1000});
+
 
     return fresh_food;
 }

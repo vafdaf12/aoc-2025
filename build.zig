@@ -2,9 +2,9 @@ const std = @import("std");
 const config = @import("config");
 
 pub fn build(b: *std.Build) !void {
-    const day = b.option([]const u8, "day", "Which day to compile") orelse "day1";
-    const samples = b.option(u32, "samples", "How many benchmarking samples to take") orelse 30;
-    const optimize: std.builtin.OptimizeMode = if(samples == 0) .Debug else .ReleaseSafe;
+    const day = b.option(u8, "day", "Which day to compile") orelse 1;
+    const samples = b.option(u32, "samples", "How many benchmarking samples to take") orelse 0;
+    const optimize = b.standardOptimizeOption(.{});
 
     const exe = b.addExecutable(.{
         .name = "aoc-2025",
@@ -15,9 +15,12 @@ pub fn build(b: *std.Build) !void {
         }),
     });
 
+    var buf: [5]u8 = undefined;
+    const day_str =  try std.fmt.bufPrint(&buf, "day{d}", .{day});
+
     // Add compile-time configuration
     const options = b.addOptions();
-    options.addOption([]const u8, "day", day);
+    options.addOption([]const u8, "day", day_str);
     options.addOption(u32, "samples", samples);
     exe.root_module.addOptions("config", options);
 
@@ -28,7 +31,7 @@ pub fn build(b: *std.Build) !void {
     });
 
     // Add compile-time module imports
-    const sol_path = b.pathJoin(&.{ day, "main.zig" });
+    const sol_path = b.pathJoin(&.{ day_str, "main.zig" });
     const sol_module = b.createModule(.{
         .root_source_file = b.path(sol_path),
         .target = b.graph.host,
