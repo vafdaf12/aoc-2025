@@ -89,16 +89,11 @@ const LineReader = struct {
 const Allocator = std.heap.DebugAllocator(.{});
 
 pub fn part2(file: *std.fs.File) !usize {
-    //std.heap.DebugAllocator(comptime config: Config)
-
     var allocator_state = std.heap.DebugAllocator(.{
         .safety = true,
         //.verbose_log = true
     }).init;
-    defer {
-        const state = allocator_state.deinit();
-        if (state == .leak) @panic("Leak detected");
-    }
+    defer std.debug.assert(allocator_state.deinit() == .ok);
 
     //var arena = Allocator.init(std.heap.page_allocator);
     //defer arena.deinit();
@@ -124,37 +119,104 @@ pub fn part2(file: *std.fs.File) !usize {
     for (0..range_count) |i| {
         const line = lines.next().?;
         const split = std.mem.indexOfScalar(u8, line, '-') orelse unreachable;
-        ranges[i] = .{ .start = try std.fmt.parseInt(usize, line[0..split], 10), .end = try std.fmt.parseInt(usize, line[(split + 1)..], 10) };
+        ranges[i] = .{
+            .start = try std.fmt.parseUnsigned(usize, line[0..split], 10),
+            .end = try std.fmt.parseUnsigned(usize, line[(split + 1)..], 10),
+        };
     }
 
     // Merge overlapping ranges into one
     //const merged_count = ranges.len;
     const merged_count = mergeOverlapping(ranges);
 
+    var fresh_total: usize = 0;
+    for (ranges[0..merged_count]) |r| {
+        fresh_total += r.end - r.start + 1;
+    }
+    return fresh_total;
+}
+
+pub fn part1(file: *std.fs.File) !usize {
+    //std.heap.DebugAllocator(comptime config: Config)
+
+    var allocator_state = std.heap.DebugAllocator(.{
+        .safety = true,
+        //.verbose_log = true
+    }).init;
+    defer std.debug.assert(allocator_state.deinit() == .ok);
+
+    //var arena = Allocator.init(std.heap.page_allocator);
+    //defer arena.deinit();
+    const allocator = allocator_state.allocator();
+
+    var lines = try LineReader.init(file, allocator);
+    defer lines.deinit(allocator);
+
+    // Count parts of the file
+    var startTime: Instant = undefined;
+
+    startTime = try Instant.now();
+    var range_count: usize = 0;
+    while (lines.next()) |line| {
+        if (line.len == 0) break;
+        if (std.mem.indexOfScalar(u8, line, '-')) |_| {
+            range_count += 1;
+        }
+    }
+
+    const time_count = (try Instant.now()).since(startTime);
+
+    const ranges = try allocator.alloc(Range, range_count);
+    defer allocator.free(ranges);
+
+    startTime = try Instant.now();
+    // Parse file contents
+    lines.reset();
+    for (0..range_count) |i| {
+        const line = lines.next().?;
+        const split = std.mem.indexOfScalar(u8, line, '-') orelse unreachable;
+        ranges[i] = .{
+            .start = try std.fmt.parseUnsigned(usize, line[0..split], 10),
+            .end = try std.fmt.parseUnsigned(usize, line[(split + 1)..], 10),
+        };
+    }
+    const time_parse = (try Instant.now()).since(startTime);
+
+    // Merge overlapping ranges into one
+    //const merged_count = ranges.len;
+    startTime = try Instant.now();
+    const merged_count = mergeOverlapping(ranges);
+    const time_merge = (try Instant.now()).since(startTime);
+
     _ = lines.next();
 
+    startTime = try Instant.now();
     var fresh_food: usize = 0;
     while (lines.next()) |line| {
+        //const id = fastParse(usize, line);
         const id = std.fmt.parseUnsigned(usize, line, 10) catch break;
 
         if (isFreshBinary(ranges[0..merged_count], id)) {
             fresh_food += 1;
         }
     }
+    const time_check = (try Instant.now()).since(startTime);
 
-    var fresh_total: usize = 0;
-    for (ranges[0..merged_count]) |r| {
-        fresh_total += r.end - r.start + 1;
-    }
+    _ = time_count;
+    _ = time_parse;
+    _ = time_merge;
+    _ = time_check;
 
-    return fresh_total;
 
-    //std.debug.print("Total Ranges: {d}\n", .{ranges.len});
-    //std.debug.print("Merged Ranges: {d}\n", .{merged_count});
-    //std.debug.print("Fresh Food: {d}\n", .{fresh_food});
-    //std.debug.print("Fresh Total: {d}\n", .{fresh_total});
-    //std.debug.print("Time Taken: {d}us \n", .{millisTotal});
+
+    //std.debug.print("Count time: {d}us\n", .{time_count / 1000});
+    //std.debug.print("Parse time: {d}us\n", .{time_parse / 1000});
+    //std.debug.print("Merge time: {d}us\n", .{time_merge / 1000});
+    //std.debug.print("Check time: {d}us\n", .{time_check / 1000});
+
+    return fresh_food;
 }
+
 
 fn lessThan(_: void, a: Range, b: Range) bool {
     return a.start < b.start;
