@@ -40,6 +40,8 @@ pub fn main() !void {
         if (benchAmount > 0) {
             const mean, const stdev = try benchmark(benchAmount, &file, solution.part1);
             std.debug.print("Part 1 ({d:.2}us ± {d:.2}us): {d}\n", .{ mean / 1000, stdev / 1000, value });
+        } else {
+            std.debug.print("Part 1: {d}\n", .{value});
         }
     }
 
@@ -51,6 +53,8 @@ pub fn main() !void {
         if (benchAmount > 0) {
             const mean, const stdev = try benchmark(benchAmount, &file, solution.part2);
             std.debug.print("Part 2 ({d:.2}us += {d:.2}us): {d}\n", .{ mean / 1000, stdev / 1000, value });
+        } else {
+            std.debug.print("Part 2: {d}\n", .{value});
         }
     }
 }
