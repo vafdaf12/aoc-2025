@@ -1,4 +1,5 @@
 const std = @import("std");
+const rl = @import("raylib");
 const Instant = std.time.Instant;
 
 const BitGrid = struct {
@@ -201,6 +202,21 @@ fn printGrid(grid: BitGrid, char: u8) !void {
 }
 
 pub fn part2(file: *std.fs.File) !usize {
+    const screenWidth = 800;
+    const screenHeight = 450;
+
+    rl.initWindow(screenWidth, screenHeight, "raylib-zig [core] example - basic window");
+    defer rl.closeWindow(); // Close window and OpenGL context
+
+    rl.setTargetFPS(60); // Set our game to run at 60 frames-per-second
+    while (!rl.windowShouldClose()) { // Detect window close button or ESC key
+        rl.beginDrawing();
+        defer rl.endDrawing();
+
+        rl.clearBackground(.white);
+
+        rl.drawText("Congrats! You created your first window!", 190, 200, 20, .light_gray);
+    }
 
     // Initialize memory arena
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);

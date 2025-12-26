@@ -5,6 +5,7 @@ const config = @import("config");
 const Instant = std.time.Instant;
 
 pub fn main() !void {
+
     // Set up allocator state
     var alloc_state = std.heap.DebugAllocator(.{}).init;
     defer std.debug.assert(alloc_state.deinit() == .ok);
@@ -36,9 +37,10 @@ pub fn main() !void {
         try file.seekTo(0);
 
         const value = try solution.part1(&file);
-        const mean, const stdev = try benchmark(benchAmount, &file, solution.part1);
-        std.debug.print("Part 1 ({d:.2}us ± {d:.2}us): {d}\n", .{ mean / 1000, stdev / 1000, value });
-
+        if (benchAmount > 0) {
+            const mean, const stdev = try benchmark(benchAmount, &file, solution.part1);
+            std.debug.print("Part 1 ({d:.2}us ± {d:.2}us): {d}\n", .{ mean / 1000, stdev / 1000, value });
+        }
     }
 
     if (@hasDecl(solution, "part2")) {
@@ -46,8 +48,10 @@ pub fn main() !void {
 
         const value = try solution.part2(&file);
 
-        const mean, const stdev = try benchmark(benchAmount, &file, solution.part2);
-        std.debug.print("Part 2 ({d:.2}us += {d:.2}us): {d}\n", .{ mean / 1000, stdev / 1000, value });
+        if (benchAmount > 0) {
+            const mean, const stdev = try benchmark(benchAmount, &file, solution.part2);
+            std.debug.print("Part 2 ({d:.2}us += {d:.2}us): {d}\n", .{ mean / 1000, stdev / 1000, value });
+        }
     }
 }
 

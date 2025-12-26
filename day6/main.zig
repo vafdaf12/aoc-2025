@@ -7,34 +7,30 @@ const OpType = enum(u2) { mul, add };
 
 const ArgError = error{MissingPath};
 
-
-
 fn parseHorizontal(contents: []const u8, offset: usize, width: usize) usize {
     var value: usize = 0;
     for (0..width) |i| {
         const j = offset + i;
-        if(contents[j] == ' ') {
-            if(value != 0) {
+        if (contents[j] == ' ') {
+            if (value != 0) {
                 return value;
-            }
-            else continue;
+            } else continue;
         }
-        value = value*10 + (contents[j] - '0');
+        value = value * 10 + (contents[j] - '0');
     }
     return value;
 }
 
-fn parseVertical(contents: []const u8, offset: usize, line_length: usize, count: usize ) usize {
+fn parseVertical(contents: []const u8, offset: usize, line_length: usize, count: usize) usize {
     var value: usize = 0;
     for (0..count) |i| {
-        const j = offset + line_length*i;
-        if(contents[j] == ' ') {
-            if(value != 0) {
+        const j = offset + line_length * i;
+        if (contents[j] == ' ') {
+            if (value != 0) {
                 return value;
-            }
-            else continue;
+            } else continue;
         }
-        value = value*10 + (contents[j] - '0');
+        value = value * 10 + (contents[j] - '0');
     }
     return value;
 }
@@ -111,14 +107,14 @@ pub fn part2(file: *std.fs.File) !usize {
 
     var sum: usize = 0;
     var offset: usize = 0;
-    for(problems) |p| {
+    for (problems) |p| {
         var result: usize = switch (p.op) {
             .add => 0,
             .mul => 1,
         };
 
         for (0..p.width) |i| {
-            const value = parseVertical(contents, offset+i, line_length, rows);
+            const value = parseVertical(contents, offset + i, line_length, rows);
             switch (p.op) {
                 .add => result += value,
                 .mul => result *= value,
