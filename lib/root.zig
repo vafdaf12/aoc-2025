@@ -13,7 +13,7 @@ pub fn readFile(file: *File, allocator: Allocator) ![]u8 {
 }
 
 /// Removes a scalar from a slice in-place.
-pub fn removeScalar(comptime T: type, contents: []T, match: T) []const T {
+pub fn removeScalar(comptime T: type, contents: []T, match: T) []T {
     var i: usize = 0;
     var j: usize = 0;
     while (j < contents.len) {
