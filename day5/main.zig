@@ -160,7 +160,6 @@ pub fn part1(file: *std.fs.File) !usize {
         }
     }
 
-
     const ranges = try allocator.alloc(Range, range_count);
     defer allocator.free(ranges);
 
@@ -191,13 +190,8 @@ pub fn part1(file: *std.fs.File) !usize {
         }
     }
 
-
-
-
-
     return fresh_food;
 }
-
 
 fn lessThan(_: void, a: Range, b: Range) bool {
     return a.start < b.start;

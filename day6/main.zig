@@ -128,8 +128,6 @@ pub fn part2(file: *std.fs.File) !usize {
     return sum;
 }
 
-
-
 const Operation = enum(u1) { add, mul };
 const Problem = packed struct { op: Operation, width: u7 };
 

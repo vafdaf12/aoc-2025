@@ -11,12 +11,12 @@ pub fn build(b: *std.Build) !void {
         .root_module = b.createModule(.{
             .root_source_file = b.path("main.zig"),
             .target = b.graph.host,
-            .optimize =  optimize
+            .optimize = optimize,
         }),
     });
 
     var buf: [5]u8 = undefined;
-    const day_str =  try std.fmt.bufPrint(&buf, "day{d}", .{day});
+    const day_str = try std.fmt.bufPrint(&buf, "day{d}", .{day});
 
     // Add compile-time configuration
     const options = b.addOptions();
@@ -27,7 +27,7 @@ pub fn build(b: *std.Build) !void {
     const lib_module = b.createModule(.{
         .root_source_file = b.path("lib/root.zig"),
         .target = b.graph.host,
-        .optimize =  optimize
+        .optimize = optimize,
     });
 
     // Add compile-time module imports
@@ -35,7 +35,7 @@ pub fn build(b: *std.Build) !void {
     const sol_module = b.createModule(.{
         .root_source_file = b.path(sol_path),
         .target = b.graph.host,
-        .optimize =  optimize
+        .optimize = optimize,
     });
     sol_module.addImport("lib", lib_module);
     exe.root_module.addImport("solution", sol_module);
